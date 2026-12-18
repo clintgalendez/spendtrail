@@ -22,6 +22,8 @@ Credentials are read from the environment so they stay out of shell history and 
 
 For example, `read -rs META_ACCESS_TOKEN && export META_ACCESS_TOKEN` before running the command.
 
+`APP_URL` must be the deployed app's URL when `NEXT_PUBLIC_SUPABASE_URL` points at a hosted project; the command refuses to print `localhost` webhook URLs for a real client.
+
 ## What it does
 
 1. Validates the input.

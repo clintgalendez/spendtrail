@@ -17,15 +17,32 @@ const { values } = parseArgs({
   },
 });
 
+const isLocal = (url: string) => ["localhost", "127.0.0.1"].includes(new URL(url).hostname);
+
 const env = z
   .object({
     NEXT_PUBLIC_SUPABASE_URL: z.url(),
     SUPABASE_SECRET_KEY: z.string().min(1),
     APP_URL: z.url().default("http://localhost:3000"),
   })
-  .parse(process.env);
+  // The printed URLs go into the client's CRM and Stripe, so they must reach the deployed app.
+  .refine((e) => isLocal(e.NEXT_PUBLIC_SUPABASE_URL) || !isLocal(e.APP_URL), {
+    path: ["APP_URL"],
+    message: "set it to the deployed app's URL when onboarding against a hosted database",
+  })
+  .safeParse({
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
+    APP_URL: process.env.APP_URL || undefined,
+  });
 
-const db = createClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
+if (!env.success) {
+  const issues = env.error.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`);
+  console.error(`Invalid environment:\n${issues.join("\n")}`);
+  process.exit(1);
+}
+
+const db = createClient<Database>(env.data.NEXT_PUBLIC_SUPABASE_URL, env.data.SUPABASE_SECRET_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
@@ -44,12 +61,12 @@ Client created: ${values.name} (${result.clientId})
 Login: ${result.email} ${result.invited ? "(invite email sent)" : "(existing user, added to this client)"}
 
 CRM and calendar webhook (see docs/webhooks.md):
-  POST ${env.APP_URL}/api/webhooks/events
+  POST ${env.data.APP_URL}/api/webhooks/events
   Authorization: Bearer ${result.eventsToken}
   This token is shown once. Store it in the client's automation now.
 
 Stripe webhook endpoint (events: charge.succeeded, charge.refunded):
-  ${env.APP_URL}/api/webhooks/stripe/${result.clientId}
+  ${env.data.APP_URL}/api/webhooks/stripe/${result.clientId}
 `);
 } catch (err) {
   if (err instanceof z.ZodError) {
