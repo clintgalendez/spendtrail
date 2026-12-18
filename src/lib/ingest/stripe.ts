@@ -20,7 +20,8 @@ function chargeEmail(charge: Stripe.Charge): string | null {
 
 /**
  * Records successful charges and their refunds. Stripe retries and may deliver events
- * out of order, so every write is an upsert of absolute values from the charge object.
+ * out of order, so every write is an idempotent upsert of the charge snapshot, with the
+ * refunded amount kept at the highest value seen.
  */
 export async function ingestStripeEvent(
   db: SupabaseClient<Database>,
@@ -39,17 +40,15 @@ export async function ingestStripeEvent(
     return "ignored";
   }
 
-  const { error } = await db.from("payments").upsert(
-    {
-      client_id: client.id,
-      stripe_charge_id: charge.id,
-      email: chargeEmail(charge),
-      amount_cents: charge.amount,
-      refunded_cents: charge.amount_refunded,
-      paid_at: new Date(charge.created * 1000).toISOString(),
-    },
-    { onConflict: "client_id,stripe_charge_id" },
-  );
+  // A SQL function, because the refunded amount must only ever increase (see migration).
+  const { error } = await db.rpc("record_stripe_charge", {
+    p_client_id: client.id,
+    p_charge_id: charge.id,
+    p_amount_cents: charge.amount,
+    p_refunded_cents: charge.amount_refunded,
+    p_paid_at: new Date(charge.created * 1000).toISOString(),
+    p_email: chargeEmail(charge) ?? undefined,
+  });
   if (error) throw error;
   return "stored";
 }

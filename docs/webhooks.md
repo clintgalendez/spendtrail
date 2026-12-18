@@ -83,7 +83,7 @@ curl -X POST http://localhost:3000/api/webhooks/events \
 Added as a webhook endpoint in the client's own Stripe account (Developers → Webhooks), listening for `charge.succeeded` and `charge.refunded`. The endpoint's signing secret (`whsec_…`) is stored per client at onboarding.
 
 - **Authentication:** the `Stripe-Signature` header is verified against that client's signing secret using the raw request body, with Stripe's default five-minute tolerance. The client ID in the path only selects which secret to check.
-- **Idempotency and ordering:** each event upserts the charge by ID with Stripe's absolute values (`amount`, cumulative `amount_refunded`), so retries and out-of-order delivery converge on the same row.
+- **Idempotency and ordering:** each event upserts the charge by ID (`record_stripe_charge`). Events carry the charge as it was when the event was created, so a delayed `charge.succeeded` can show `amount_refunded: 0` after a refund. The stored refund therefore only increases (Stripe's `amount_refunded` is cumulative), and retries and out-of-order delivery converge on the same row.
 - **Attribution:** the charge's billing email, falling back to the receipt email. Charges without either are kept and reported as unattributed.
 - **Currency:** charges in a currency other than the client's are logged and skipped (see [ADR 0003](decisions/0003-money-in-minor-units-single-currency.md)).
 - Other event types are acknowledged with 200 and ignored, so Stripe does not retry them.

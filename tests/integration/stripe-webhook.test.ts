@@ -119,14 +119,34 @@ describe("charges", () => {
     ]);
   });
 
-  test("a refund sets the refunded amount, and a late charge.succeeded does not undo it", async () => {
-    await deliver(chargeEvent("charge.refunded", { id: "ch_1", amount_refunded: 50000 }));
-    await deliver(chargeEvent("charge.succeeded", { id: "ch_1" }));
-    // Out of order: Stripe's charge object in a later event carries the cumulative refund.
-    await deliver(chargeEvent("charge.refunded", { id: "ch_1", amount_refunded: 50000 }));
+  test("a refund sets the refunded amount, and a delayed charge.succeeded does not undo it", async () => {
+    const refundOf = async (id: string) =>
+      (await paymentsOf())?.find((p) => p.stripe_charge_id === id)?.refunded_cents;
 
-    const [payment] = (await paymentsOf()) ?? [];
-    expect(payment?.refunded_cents).toBe(50000);
+    await deliver(chargeEvent("charge.refunded", { id: "ch_1", amount_refunded: 50000 }));
+    expect(await refundOf("ch_1")).toBe(50000);
+
+    // The original charge.succeeded snapshot (amount_refunded: 0) arrives late.
+    await deliver(chargeEvent("charge.succeeded", { id: "ch_1" }));
+    expect(await refundOf("ch_1")).toBe(50000);
+  });
+
+  test("partial refunds delivered out of order keep the larger cumulative amount", async () => {
+    await deliver(chargeEvent("charge.refunded", { id: "ch_5", amount_refunded: 100000 }));
+    await deliver(chargeEvent("charge.refunded", { id: "ch_5", amount_refunded: 40000 }));
+    const payment = (await paymentsOf())?.find((p) => p.stripe_charge_id === "ch_5");
+    expect(payment).toMatchObject({ amount_cents: 150000, refunded_cents: 100000 });
+  });
+
+  test("members cannot call the charge-recording function", async () => {
+    const { error } = await tenant.user.rpc("record_stripe_charge", {
+      p_client_id: tenant.clientId,
+      p_charge_id: "ch_forged",
+      p_amount_cents: 1,
+      p_refunded_cents: 0,
+      p_paid_at: new Date().toISOString(),
+    });
+    expect(error?.code).toBe("42501");
   });
 
   test("a charge without a usable email is stored as unattributable", async () => {
@@ -141,6 +161,6 @@ describe("charges", () => {
       (await deliver(chargeEvent("charge.succeeded", { id: "ch_4", currency: "eur" }))).status,
     ).toBe(200);
     const ids = (await paymentsOf())?.map((p) => p.stripe_charge_id);
-    expect(ids).toEqual(["ch_1", "ch_2"]);
+    expect(ids).toEqual(["ch_1", "ch_2", "ch_5"]);
   });
 });
