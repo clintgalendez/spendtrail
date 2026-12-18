@@ -95,9 +95,12 @@ describe("row-level security", () => {
     expect(error?.code).toBe("42501");
   });
 
-  test.each(["clients", ...tenantTables])("anonymous users cannot read %s", async (table) => {
-    const { data, error } = await anonClient().from(table).select("*").limit(1);
-    expect(data).toBeNull();
-    expect(error?.code).toBe("42501");
-  });
+  test.each(["clients", ...tenantTables] as const)(
+    "anonymous users cannot read %s",
+    async (table) => {
+      const { data, error } = await anonClient().from(table).select("*").limit(1);
+      expect(data).toBeNull();
+      expect(error?.code).toBe("42501");
+    },
+  );
 });
