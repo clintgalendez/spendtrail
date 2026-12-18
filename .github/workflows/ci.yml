@@ -43,4 +43,6 @@ jobs:
       - run: npm ci
       # The same one-command setup a developer runs, minus the services tests never use.
       - run: npm run setup -- -x studio,postgres-meta
+      - name: Check generated database types match migrations
+        run: npm run db:types && git diff --exit-code -- src/lib/database.types.ts
       - run: npm run test:integration
