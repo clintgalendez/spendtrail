@@ -1,20 +1,16 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { lastNDays } from "@/lib/dates";
 import { log } from "@/lib/log";
 import { fetchDailyAdInsights } from "./insights";
 
 /** Meta revises recent numbers for a few days, so every run re-fetches this many days. */
 export const SYNC_WINDOW_DAYS = 7;
 
-const isoDate = (d: Date) => d.toISOString().slice(0, 10);
-
-/** The trailing window ending yesterday (UTC); today's numbers are still moving. */
+/** The trailing window ending yesterday (UTC), in the Graph API's since/until terms. */
 export function syncWindow(now = new Date(), days = SYNC_WINDOW_DAYS) {
-  const until = new Date(now);
-  until.setUTCDate(until.getUTCDate() - 1);
-  const since = new Date(until);
-  since.setUTCDate(since.getUTCDate() - (days - 1));
-  return { since: isoDate(since), until: isoDate(until) };
+  const { from, to } = lastNDays(days, now);
+  return { since: from, until: to };
 }
 
 export type SyncResult = { clientId: string; rows: number } | { clientId: string; error: string };
