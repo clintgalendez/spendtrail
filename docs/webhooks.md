@@ -1,6 +1,6 @@
 # Inbound webhooks
 
-Spendtrail receives data from each client's tools through webhooks. Every endpoint identifies the client from a credential issued at onboarding (`npm run onboard`), never from the request body.
+Spendtrail receives data from each client's tools through webhooks. Every endpoint identifies the client from a per-client credential stored in `client_secrets`, never from the request body.
 
 ## CRM and calendar events
 
@@ -8,7 +8,7 @@ Spendtrail receives data from each client's tools through webhooks. Every endpoi
 
 For CRM workflows, calendar tools, or an automation platform (n8n, Make, Zapier) sitting between them. Any tool that can send JSON with a static header works.
 
-**Authentication:** `Authorization: Bearer <client token>`. The token is printed once by `npm run onboard`; only its SHA-256 hash is stored.
+**Authentication:** `Authorization: Bearer <client token>`. Only the token's SHA-256 hash is stored (`client_secrets.events_token_hash`); the plain token is shown once when it is issued. An onboarding command that issues it is tracked in #10. Until then, generate one with `generateToken()` from `src/lib/tokens.ts` and store `hashToken(token)`.
 
 **Idempotency:** `id` is the sender's ID for the lead or appointment. Re-sending an event updates the same row, so retries are safe.
 
@@ -31,7 +31,7 @@ For CRM workflows, calendar tools, or an automation platform (n8n, Make, Zapier)
 }
 ```
 
-`name`, `ad_id`, `utm_source` and `utm_campaign` are optional; empty strings are stored as empty.
+`name`, `ad_id`, `utm_source` and `utm_campaign` are optional. Missing, empty or whitespace-only values are stored as null, because automation tools often send an empty string for an unset merge field.
 
 `call.booked`
 
