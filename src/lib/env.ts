@@ -7,6 +7,8 @@ const publicSchema = z.object({
 
 const serverSchema = publicSchema.extend({
   SUPABASE_SECRET_KEY: z.string().min(1),
+  // Optional so the app runs without scheduled syncs; the cron route refuses all calls without it.
+  CRON_SECRET: z.string().min(16).optional(),
 });
 
 /** Parses `source` against `schema`, failing with the names (never the values) of bad variables. */
