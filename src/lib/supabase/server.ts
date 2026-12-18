@@ -8,8 +8,10 @@ import { publicEnv } from "@/lib/env";
  * Create one per request.
  */
 export async function createClient() {
-  const env = publicEnv();
+  // Read cookies first: during prerendering this is where rendering stops, so the
+  // environment is only read at request time and builds need no runtime config.
   const cookieStore = await cookies();
+  const env = publicEnv();
 
   return createServerClient<Database>(
     env.NEXT_PUBLIC_SUPABASE_URL,

@@ -6,6 +6,9 @@ const nextConfig: NextConfig = {
   // Keep generated editor/agent files out of the repository.
   agentRules: false,
   experimental: { agentUpgrade: false },
+  async redirects() {
+    return [{ source: "/", destination: "/dashboard", permanent: false }];
+  },
   turbopack: {
     rules: {
       "*.css": {
