@@ -13,7 +13,9 @@ const serverSchema = publicSchema.extend({
 
 /** Parses `source` against `schema`, failing with the names (never the values) of bad variables. */
 export function parseEnv<S extends z.ZodType>(schema: S, source: Record<string, unknown>) {
-  const result = schema.safeParse(source);
+  // `NAME=` in an env file means "not set", not "set to an empty string".
+  const cleaned = Object.fromEntries(Object.entries(source).filter(([, v]) => v !== ""));
+  const result = schema.safeParse(cleaned);
   if (!result.success) {
     const problems = result.error.issues.map((i) => `${i.path.join(".")} (${i.message})`);
     throw new Error(`Invalid environment variables: ${problems.join(", ")}`);
