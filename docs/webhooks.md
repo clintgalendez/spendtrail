@@ -75,3 +75,30 @@ curl -X POST http://localhost:3000/api/webhooks/events \
   -H "Content-Type: application/json" \
   -d '{"type":"lead.created","id":"contact_1","email":"jane@example.test","created_at":"2026-03-01T10:00:00Z","ad_id":"120200000000000101"}'
 ```
+
+## Stripe
+
+`POST /api/webhooks/stripe/<client id>`
+
+Added as a webhook endpoint in the client's own Stripe account (Developers → Webhooks), listening for `charge.succeeded` and `charge.refunded`. The endpoint's signing secret (`whsec_…`) is stored per client at onboarding.
+
+- **Authentication:** the `Stripe-Signature` header is verified against that client's signing secret using the raw request body, with Stripe's default five-minute tolerance. The client ID in the path only selects which secret to check.
+- **Idempotency and ordering:** each event upserts the charge by ID with Stripe's absolute values (`amount`, cumulative `amount_refunded`), so retries and out-of-order delivery converge on the same row.
+- **Attribution:** the charge's billing email, falling back to the receipt email. Charges without either are kept and reported as unattributed.
+- **Currency:** charges in a currency other than the client's are logged and skipped (see [ADR 0003](decisions/0003-money-in-minor-units-single-currency.md)).
+- Other event types are acknowledged with 200 and ignored, so Stripe does not retry them.
+
+| Status | Meaning                                               |
+| ------ | ----------------------------------------------------- |
+| 200    | Handled (stored or ignored).                          |
+| 400    | Missing or invalid signature. Nothing is stored.      |
+| 404    | Unknown client, or no signing secret configured.      |
+| 500    | Unexpected error, logged server-side. Stripe retries. |
+
+To try it locally with the Stripe CLI:
+
+```sh
+stripe listen --forward-to localhost:3000/api/webhooks/stripe/<client id>
+# use the printed whsec_… as the client's signing secret, then:
+stripe trigger charge.succeeded
+```
