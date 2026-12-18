@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import type { Database } from "@/lib/database.types";
 import { publicEnv } from "@/lib/env";
@@ -11,6 +12,9 @@ export async function createClient() {
   // Read cookies first: during prerendering this is where rendering stops, so the
   // environment is only read at request time and builds need no runtime config.
   const cookieStore = await cookies();
+  // The auth client reads the clock while loading the session; under runtime
+  // prefetching that must happen after this explicit IO boundary.
+  await io();
   const env = publicEnv();
 
   return createServerClient<Database>(
