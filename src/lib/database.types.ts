@@ -295,6 +295,17 @@ export type Database = {
           spend_cents: number;
         }[];
       };
+      record_stripe_charge: {
+        Args: {
+          p_amount_cents: number;
+          p_charge_id: string;
+          p_client_id: string;
+          p_email?: string;
+          p_paid_at: string;
+          p_refunded_cents: number;
+        };
+        Returns: undefined;
+      };
     };
     Enums: {
       call_status: "booked" | "showed" | "no_show" | "cancelled";
