@@ -15,7 +15,8 @@
     "db:reset": "supabase db reset",
     "db:stop": "supabase stop",
     "db:types": "supabase gen types --local --lang typescript > src/lib/database.types.ts && prettier --write src/lib/database.types.ts",
-    "onboard": "node --env-file-if-exists=.env.local scripts/onboard.ts"
+    "onboard": "node --env-file-if-exists=.env.local scripts/onboard.ts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
@@ -28,6 +29,8 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "24.19.5",
     "@types/react": "^19",
