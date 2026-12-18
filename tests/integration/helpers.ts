@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/database.types";
 
 function env(name: string): string {
   const value = process.env[name];
@@ -9,12 +10,16 @@ function env(name: string): string {
 
 const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 
-export function adminClient(): SupabaseClient {
-  return createClient(env("NEXT_PUBLIC_SUPABASE_URL"), env("SUPABASE_SECRET_KEY"), noSession);
+export function adminClient(): SupabaseClient<Database> {
+  return createClient<Database>(
+    env("NEXT_PUBLIC_SUPABASE_URL"),
+    env("SUPABASE_SECRET_KEY"),
+    noSession,
+  );
 }
 
-export function anonClient(): SupabaseClient {
-  return createClient(
+export function anonClient(): SupabaseClient<Database> {
+  return createClient<Database>(
     env("NEXT_PUBLIC_SUPABASE_URL"),
     env("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"),
     noSession,
@@ -25,7 +30,7 @@ export type Tenant = {
   clientId: string;
   userId: string;
   /** A Supabase client signed in as the tenant's user, so row-level security applies. */
-  user: SupabaseClient;
+  user: SupabaseClient<Database>;
   cleanup: () => Promise<void>;
 };
 

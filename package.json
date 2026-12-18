@@ -10,16 +10,20 @@
     "format:check": "prettier --check .",
     "typecheck": "next typegen && tsc --noEmit",
     "setup": "./scripts/setup.sh",
-    "test": "vitest run --project unit --passWithNoTests",
+    "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "db:reset": "supabase db reset",
-    "db:stop": "supabase stop"
+    "db:stop": "supabase stop",
+    "db:types": "supabase gen types --local --lang typescript > src/lib/database.types.ts && prettier --write src/lib/database.types.ts"
   },
   "dependencies": {
+    "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.1",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
