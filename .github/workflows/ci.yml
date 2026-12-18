@@ -27,4 +27,20 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
+      - run: npm test
       - run: npm run build
+
+  supabase:
+    name: Supabase-backed tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # The same one-command setup a developer runs, minus the services tests never use.
+      - run: npm run setup -- -x studio,postgres-meta
+      - run: npm run test:integration

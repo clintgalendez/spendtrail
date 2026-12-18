@@ -8,7 +8,12 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "setup": "./scripts/setup.sh",
+    "test": "vitest run --project unit --passWithNoTests",
+    "test:integration": "vitest run --project integration",
+    "db:reset": "supabase db reset",
+    "db:stop": "supabase stop"
   },
   "dependencies": {
     "next": "16.5.3",
@@ -23,8 +28,10 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "prettier": "3.10.3",
+    "supabase": "3.7.0",
     "tailwindcss": "4.3.3",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=24"
