@@ -1,0 +1,31 @@
+name: Bug report
+description: Something is wrong or broken.
+labels: ["type:bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `npm run setup`
+        2. Sign in as owner@harborview.test
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Structured log lines help. Remove tokens, emails and other personal data first.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
