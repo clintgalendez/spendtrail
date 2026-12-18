@@ -144,17 +144,20 @@ export type Database = {
         Row: {
           client_id: string;
           events_token_hash: string | null;
+          meta_access_token: string | null;
           stripe_webhook_secret: string | null;
         };
         ComputedFields: never;
         Insert: {
           client_id: string;
           events_token_hash?: string | null;
+          meta_access_token?: string | null;
           stripe_webhook_secret?: string | null;
         };
         Update: {
           client_id?: string;
           events_token_hash?: string | null;
+          meta_access_token?: string | null;
           stripe_webhook_secret?: string | null;
         };
         Relationships: [
