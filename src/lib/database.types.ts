@@ -281,7 +281,20 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      ad_report: {
+        Args: { p_client_id: string; p_from: string; p_to: string };
+        Returns: {
+          ad_id: string;
+          ad_name: string;
+          calls_booked: number;
+          calls_showed: number;
+          campaign_name: string;
+          leads: number;
+          revenue_cents: number;
+          sales: number;
+          spend_cents: number;
+        }[];
+      };
     };
     Enums: {
       call_status: "booked" | "showed" | "no_show" | "cancelled";
