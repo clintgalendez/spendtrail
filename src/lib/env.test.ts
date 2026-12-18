@@ -21,4 +21,15 @@ describe("parseEnv", () => {
       expect.objectContaining({ message: expect.not.stringContaining("secret-looking-value") }),
     );
   });
+
+  test("treats empty values as unset, so optional variables can be left blank", () => {
+    const withOptional = schema.extend({ CRON_SECRET: z.string().min(16).optional() });
+    const env = parseEnv(withOptional, {
+      API_URL: "http://localhost",
+      API_KEY: "k",
+      CRON_SECRET: "",
+    });
+    expect(env.CRON_SECRET).toBeUndefined();
+    expect(() => parseEnv(schema, { API_URL: "http://localhost", API_KEY: "" })).toThrow(/API_KEY/);
+  });
 });
