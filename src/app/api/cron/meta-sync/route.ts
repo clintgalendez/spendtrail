@@ -14,8 +14,10 @@ function isAuthorized(header: string | null, secret: string): boolean {
  * any other scheduler can do the same.
  */
 export async function GET(request: Request) {
+  // Reading the request first also keeps `next build` from prerendering this handler.
+  const authorization = request.headers.get("authorization");
   const { CRON_SECRET } = serverEnv();
-  if (!CRON_SECRET || !isAuthorized(request.headers.get("authorization"), CRON_SECRET)) {
+  if (!CRON_SECRET || !isAuthorized(authorization, CRON_SECRET)) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
