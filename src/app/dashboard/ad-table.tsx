@@ -54,9 +54,10 @@ export function AdTable({
                   </>
                 ) : (
                   <>
-                    <span className="font-medium">{row.ad_name}</span>
+                    {/* Leads can name an ad before (or without) a Meta sync for it. */}
+                    <span className="font-medium">{row.ad_name ?? `Ad ${row.ad_id}`}</span>
                     <span className="block text-xs text-zinc-600 dark:text-zinc-400">
-                      {row.campaign_name}
+                      {row.campaign_name ?? "No spend synced from Meta for this ad"}
                     </span>
                   </>
                 )}
@@ -64,9 +65,9 @@ export function AdTable({
               <td className={numeric}>{formatMoney(row.spend_cents, currency)}</td>
               <td className={numeric}>{formatCount(row.leads)}</td>
               <td className={numeric}>
-                {/* Unattributed leads have no ad cost, so a cost per lead would read as free. */}
+                {/* No recorded spend (unattributed, or not synced yet): $0 per lead would mislead. */}
                 {formatOptionalMoney(
-                  row.ad_id === null ? null : ratio(row.spend_cents, row.leads),
+                  row.spend_cents > 0 ? ratio(row.spend_cents, row.leads) : null,
                   currency,
                 )}
               </td>
