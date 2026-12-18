@@ -1,0 +1,77 @@
+# Inbound webhooks
+
+Spendtrail receives data from each client's tools through webhooks. Every endpoint identifies the client from a credential issued at onboarding (`npm run onboard`), never from the request body.
+
+## CRM and calendar events
+
+`POST /api/webhooks/events`
+
+For CRM workflows, calendar tools, or an automation platform (n8n, Make, Zapier) sitting between them. Any tool that can send JSON with a static header works.
+
+**Authentication:** `Authorization: Bearer <client token>`. The token is printed once by `npm run onboard`; only its SHA-256 hash is stored.
+
+**Idempotency:** `id` is the sender's ID for the lead or appointment. Re-sending an event updates the same row, so retries are safe.
+
+**Attribution:** put the ad ID into the lead's `ad_id`. In Meta, add `utm_content={{ad.id}}` to the ad's URL parameters and map that field into the form's hidden field.
+
+### Events
+
+`lead.created`
+
+```json
+{
+  "type": "lead.created",
+  "id": "contact_8f2k1",
+  "email": "jane@example.test",
+  "name": "Jane Doe",
+  "created_at": "2026-03-01T10:00:00Z",
+  "ad_id": "120200000000000101",
+  "utm_source": "facebook",
+  "utm_campaign": "Implants | Lead form"
+}
+```
+
+`name`, `ad_id`, `utm_source` and `utm_campaign` are optional; empty strings are stored as empty.
+
+`call.booked`
+
+```json
+{
+  "type": "call.booked",
+  "id": "appt_51c9",
+  "email": "jane@example.test",
+  "booked_at": "2026-03-01T12:00:00Z",
+  "starts_at": "2026-03-03T15:00:00+01:00"
+}
+```
+
+A redelivered `call.booked` updates the times but keeps any outcome already recorded.
+
+`call.status_changed`
+
+```json
+{ "type": "call.status_changed", "id": "appt_51c9", "status": "showed" }
+```
+
+`status` is one of `showed`, `no_show`, `cancelled`.
+
+Timestamps are ISO 8601 with a time zone offset. Emails are matched case-insensitively.
+
+### Responses
+
+| Status | Meaning                                                                             |
+| ------ | ----------------------------------------------------------------------------------- |
+| 200    | Stored (or already stored).                                                         |
+| 400    | Malformed JSON or invalid event. The body lists `issues` with `path` and `message`. |
+| 401    | Missing or unknown token.                                                           |
+| 404    | `call.status_changed` for a call that has not been booked yet. Retry later.         |
+| 500    | Unexpected error, logged server-side. Retry.                                        |
+
+### Example
+
+```sh
+curl -X POST http://localhost:3000/api/webhooks/events \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"type":"lead.created","id":"contact_1","email":"jane@example.test","created_at":"2026-03-01T10:00:00Z","ad_id":"120200000000000101"}'
+```
