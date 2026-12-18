@@ -298,6 +298,18 @@ export type Database = {
           spend_cents: number;
         }[];
       };
+      onboard_client: {
+        Args: {
+          p_currency: string;
+          p_events_token_hash: string;
+          p_meta_access_token?: string;
+          p_meta_ad_account_id?: string;
+          p_name: string;
+          p_stripe_webhook_secret?: string;
+          p_user_id: string;
+        };
+        Returns: string;
+      };
       record_stripe_charge: {
         Args: {
           p_amount_cents: number;

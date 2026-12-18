@@ -6,6 +6,12 @@ import { publicEnv } from "@/lib/env";
  * Refreshes the Supabase session cookie on every page request and does an optimistic
  * redirect based on it. Pages still verify the user themselves (see `requireUserId`).
  */
+const PROTECTED = ["/dashboard", "/account"];
+
+/** Pages that need a session. Matches whole path segments, so `/accounts` is not included. */
+export const isProtected = (pathname: string) =>
+  PROTECTED.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+
 export async function proxy(request: NextRequest) {
   const env = publicEnv();
   let response = NextResponse.next({ request });
@@ -40,7 +46,7 @@ export async function proxy(request: NextRequest) {
     return redirect;
   };
 
-  if (!signedIn && pathname.startsWith("/dashboard")) return redirectTo("/login");
+  if (!signedIn && isProtected(pathname)) return redirectTo("/login");
   if (signedIn && pathname === "/login") return redirectTo("/dashboard");
   return response;
 }
