@@ -16,14 +16,15 @@ Demo logins (synthetic data): `owner@harborview.test` and `owner@peakform.test`,
 
 CI runs all of these on every pull request; run them before pushing.
 
-| Command                    | What it checks                                      |
-| -------------------------- | --------------------------------------------------- |
-| `npm run lint`             | ESLint (Next.js and TypeScript rules)               |
-| `npm run format:check`     | Prettier (`npm run format` fixes)                   |
-| `npm run typecheck`        | TypeScript, strict, including generated route types |
-| `npm test`                 | Unit tests (no I/O)                                 |
-| `npm run test:integration` | Integration tests against the local Supabase stack  |
-| `npm run build`            | Production build                                    |
+| Command                    | What it checks                                                           |
+| -------------------------- | ------------------------------------------------------------------------ |
+| `npm run lint`             | ESLint (Next.js and TypeScript rules)                                    |
+| `npm run format:check`     | Prettier (`npm run format` fixes)                                        |
+| `npm run typecheck`        | TypeScript, strict, including generated route types                      |
+| `npm test`                 | Unit tests (no I/O)                                                      |
+| `npm run test:integration` | Integration tests against the local Supabase stack                       |
+| `npm run test:e2e`         | Playwright end-to-end and accessibility tests against a production build |
+| `npm run build`            | Production build                                                         |
 
 Database changes:
 
