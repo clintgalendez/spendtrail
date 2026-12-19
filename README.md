@@ -52,29 +52,33 @@ flowchart LR
     CRM["CRM / calendar<br/>(or n8n, Make, Zapier)"]
   end
 
-  subgraph App["Next.js app"]
+  subgraph Ingest["Ingestion: Next.js route handlers"]
     Cron["GET /api/cron/meta-sync<br/>bearer CRON_SECRET"]
     StripeHook["POST /api/webhooks/stripe/:clientId<br/>Stripe signature"]
     EventsHook["POST /api/webhooks/events<br/>per-client bearer token"]
-    Proxy["proxy.ts<br/>session refresh"]
-    Dashboard["/dashboard<br/>Server Components"]
     Onboard["npm run onboard"]
   end
 
   subgraph DB["Supabase Postgres"]
-    Tables[("clients, members, secrets<br/>ad_insights_daily, leads,<br/>calls, payments")]
+    Tables[("clients, members, secrets,<br/>ad_insights_daily, leads,<br/>calls, payments")]
     Report["ad_report()<br/>last-touch attribution"]
   end
 
-  Scheduler["Vercel Cron"] --> Cron
-  Cron -- "daily, 7-day window" --> Meta
+  subgraph UI["Dashboard: Next.js"]
+    Dashboard["/dashboard<br/>Server Components"]
+  end
+
+  Scheduler["Vercel Cron"] -. "daily" .-> Cron
+  Meta -- "7-day window" --> Cron
+  Stripe --> StripeHook
+  CRM --> EventsHook
   Cron -- "service role upsert" --> Tables
-  Stripe --> StripeHook -- "service role upsert" --> Tables
-  CRM --> EventsHook -- "service role upsert" --> Tables
+  StripeHook -- "service role upsert" --> Tables
+  EventsHook -- "service role upsert" --> Tables
   Onboard -- "one transaction" --> Tables
-  Browser["Client's browser"] --> Proxy --> Dashboard
-  Dashboard -- "user's session, RLS applies" --> Report
-  Report --> Tables
+  Tables --> Report
+  Report -- "user's session,<br/>RLS applies" --> Dashboard
+  Dashboard -- "proxy.ts refreshes<br/>the session cookie" --> Browser["Client's browser"]
 ```
 
 **How the pieces fit:**
